@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MESH DETECT // Web Flasher</title>
+<meta name="description" content="Install the Mesh Detect firmware on your Mesh Detect board, or a drone mapper build, from Chrome or Edge on a computer.">
+<meta name="theme-color" content="#050706">
+<link rel="icon" href="art/moon.png">
+<style>
+  :root {
+    --bg:        #050706;
+    --bg-grid:   #0b130f;
+    --panel:     rgba(6, 10, 8, 0.84);
+    --lit:       #a3ffc4;            /* the app's pale neon green */
+    --lit-rgb:   163, 255, 196;
+    --hot:       #ff3da8;            /* the app's hot pink: small touches only */
+    --hot-rgb:   255, 61, 168;
+    --text:      #d4e5db;
+    --muted:     #6f857a;
+    --title:     #e8edf3;
+    --white:     #ffffff;
+    --ink:       #04100a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', 'JetBrains Mono', 'Courier New', ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100vh;
+    text-align: center;
+  }
+  body {
+    position: relative;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(var(--lit-rgb), 0.05), transparent 60%),
+      linear-gradient(var(--bg-grid) 1px, transparent 1px) 0 0 / 44px 44px,
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px) 0 0 / 44px 44px,
+      var(--bg);
+    padding: 0 16px 48px;
+  }
+  main { max-width: 780px; margin: 0 auto; position: relative; z-index: 1; }
+  a { color: var(--lit); text-decoration: none; border-bottom: 1px dotted rgba(var(--lit-rgb), 0.45); }
+  a:hover { color: var(--white); border-bottom-color: var(--white); }
+  b { color: var(--white); font-weight: normal; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* --- HEADER: the app's own, built from the board's art --- */
+  .hdr {
+    margin: 0 -16px;
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    background: var(--bg);
+    border-bottom: 1px solid rgba(var(--lit-rgb), 0.30);
+    box-shadow: 0 1px 22px rgba(var(--lit-rgb), 0.07);
+  }
+  /* The app's header geometry: the art is a 60 mm strip, the moon (4.6 mm) sits in a band
+     13.2 mm down it, the OUI SPY RECON title just above the band. */
+  .art {
+    --W:  min(100vw, 720px);
+    --tw: clamp(240px, calc(var(--W) * 0.8), 420px);
+    --tt: clamp(14px, calc(var(--W) * 0.04), 28px);
+    --th: calc(var(--tw) * 199 / 1620 + 6px);
+    --bh: clamp(46px, calc(var(--W) * 6.4 / 60), 60px);
+    --bc: calc(var(--tt) + var(--th) + var(--bh) / 2);
+    --md: calc(var(--W) * 4.6 / 60);
+    --at: calc(var(--bc) - var(--W) * 13.2 / 60);
+    --ah: calc(var(--W) * 1293 / 2640);
+    position: relative;
+    overflow: hidden;
+    width: var(--W);
+    height: calc(var(--bc) + var(--W) * 0.12);
+    margin: 0 auto;
+  }
+  .art::after {
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: calc(var(--W) * 0.06);
+    background: linear-gradient(rgba(5, 7, 6, 0), var(--bg));
+  }
+  .rings, .scene {
+    position: absolute; left: 0; top: var(--at);
+    width: 100%; height: var(--ah);
+  }
+  /* the rings: light grey at the moon, darker out to the edges */
+  .rings {
+    background: linear-gradient(90deg, #262b32 4%, #9aa1aa 50%, #262b32 96%);
+    -webkit-mask: url(art/header.png) 0 0 / 100% 100% no-repeat;
+            mask: url(art/header.png) 0 0 / 100% 100% no-repeat;
+    opacity: 0.6;
+  }
+  .moon {
+    position: absolute; left: 50%; top: var(--bc);
+    width: var(--md); height: var(--md);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(var(--lit-rgb), 0.32), 0 0 36px rgba(var(--lit-rgb), 0.14);
+  }
+  .moon::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: rgba(var(--lit-rgb), 0.92);
+    -webkit-mask: url(art/moon.png) 0 0 / 100% 100% no-repeat;
+            mask: url(art/moon.png) 0 0 / 100% 100% no-repeat;
+  }
+  /* the ridge: dark below the ridge line (it hides the moon's foot), dots in pale green */
+  .scene .land, .scene .glow, .scene .dots { position: absolute; inset: 0; }
+  .scene .land {
+    background: var(--bg);
+    -webkit-mask: url(art/mtns-land.png) 0 0 / 100% 100% no-repeat;
+            mask: url(art/mtns-land.png) 0 0 / 100% 100% no-repeat;
+  }
+  .scene .glow { filter: drop-shadow(0 0 2px rgba(var(--lit-rgb), 0.4)); }
+  .scene .dots {
+    background: var(--lit);
+    opacity: 0.8;
+    -webkit-mask: url(art/mtns.png) 0 0 / 100% 100% no-repeat;
+            mask: url(art/mtns.png) 0 0 / 100% 100% no-repeat;
+  }
+  /* the dot-matrix banner: MESH in white, DETECT in the pale green */
+  .title {
+    position: absolute; left: 50%; top: calc(var(--tt) + 6px);
+    width: var(--tw); aspect-ratio: 1620 / 208;
+    transform: translateX(-50%);
+    background-image: linear-gradient(90deg, var(--title) 0 43.5%, var(--lit) 43.5% 100%), url(art/title.png);
+    background-size: 100% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    background-blend-mode: multiply;
+    -webkit-mask: url(art/title.png) 0 0 / 100% 100% no-repeat;
+            mask: url(art/title.png) 0 0 / 100% 100% no-repeat;
+  }
+  .subtitle {
+    position: relative;
+    color: #effff4;
+    letter-spacing: 5px;
+    font-size: 12px;
+    margin: 0;
+    padding: 2px 16px 20px;
+    text-shadow: 0 0 8px rgba(var(--lit-rgb), 0.45);
+    text-wrap: balance;
+  }
+  .subtitle .sep { color: var(--lit); margin: 0 10px; opacity: 0.6; }
+  .subtitle .ver { color: var(--lit); text-shadow: 0 0 8px var(--lit); }
+  @media (min-width: 721px) {
+    /* wider than the art: the ridge fades out at its ends instead of stopping */
+    .scene {
+      -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+              mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    }
+  }
+
+  /* --- PANELS --- */
+  .panel {
+    border: 1px solid rgba(var(--lit-rgb), 0.22);
+    background: var(--panel);
+    margin: 24px auto;
+    max-width: 720px;
+  }
+  .panel > header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 10px 20px;
+    background: rgba(var(--lit-rgb), 0.06);
+    border-bottom: 1px solid rgba(var(--lit-rgb), 0.22);
+    color: var(--lit);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.45);
+  }
+  /* the board's corner contours behind each bar, as on the app's tab bar */
+  .panel > header::before {
+    content: "";
+    position: absolute; inset: 0;
+    z-index: -1;
+    background: rgba(var(--lit-rgb), 0.16);
+    -webkit-mask: url(art/topo.png) center / cover no-repeat;
+            mask: url(art/topo.png) center / cover no-repeat;
+  }
+  .panel > header .right { color: var(--muted); font-size: 10px; letter-spacing: 2px; text-shadow: none; }
+  .panel > .body { padding: 24px 22px; }
+
+  .lead { max-width: 600px; margin: 0 auto 18px; color: var(--text); font-size: 14px; }
+
+  /* --- GET THE APP --- */
+  .getapp > .body { padding: 18px 22px; }
+  .getapp .lead { margin-bottom: 14px; }
+  /* the same outlined button as Connect below */
+  .dl {
+    display: inline-block;
+    max-width: 100%;
+    padding: 13px 28px;
+    background: var(--ink);
+    color: var(--lit);
+    border: 1px solid var(--lit);
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-size: 14px;
+    box-shadow: 0 0 14px rgba(var(--lit-rgb), 0.28), inset 0 0 12px rgba(var(--lit-rgb), 0.08);
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.7);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .dl:hover, .dl:focus-visible {
+    background: var(--lit);
+    color: var(--ink);
+    border-color: var(--lit);
+    text-shadow: none;
+    outline: none;
+    box-shadow: 0 0 24px rgba(var(--lit-rgb), 0.55);
+  }
+  .dl-meta { margin: 7px 0 0; color: var(--muted); font-size: 11px; letter-spacing: 1px; }
+  .dl-alt {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .dl2 {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid rgba(var(--lit-rgb), 0.5);
+    color: var(--lit);
+    background: rgba(var(--lit-rgb), 0.04);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.45);
+  }
+  .dl2:hover, .dl2:focus-visible { color: var(--ink); background: var(--lit); border-color: var(--lit); text-shadow: none; outline: none; }
+  .dl2 .meta { font-size: 11px; letter-spacing: 0.5px; text-transform: none; opacity: 0.7; }
+  .dl-note { margin: 12px auto 0; color: var(--muted); font-size: 13px; max-width: 520px; }
+
+  /* --- THE BOARD'S ANIMALS --- */
+  .frieze {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(10px, 3.2vw, 26px);
+    margin: 30px auto;
+    filter: drop-shadow(0 0 5px rgba(var(--lit-rgb), 0.45));
+  }
+  .frieze i {
+    display: block;
+    width: clamp(22px, 7vw, 34px);
+    aspect-ratio: 1;
+    background: var(--lit);
+    opacity: 0.62;
+    -webkit-mask: var(--m) center / contain no-repeat;
+            mask: var(--m) center / contain no-repeat;
+  }
+  .frieze .marmot   { --m: url(art/marker-marmot.png); }
+  .frieze .spider   { --m: url(art/marker-spider.png); }
+  .frieze .squirrel { --m: url(art/marker-squirrel.png); }
+  .frieze .raccoon  { --m: url(art/marker-raccoon.png); }
+  .frieze .jar      { --m: url(art/marker-jar.png); }
+  .frieze .crow     { --m: url(art/marker-crow.png); }
+  .frieze .bear     { --m: url(art/marker-bear.png); }
+  .frieze .hawk     { --m: url(art/marker-hawk.png); }
+  .frieze .mavic    { --m: url(art/marker-mavic.png); }
+
+  /* --- WHAT YOU NEED --- */
+  .needs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 660px;
+    margin: 0 auto 8px;
+    text-align: left;
+  }
+  .need {
+    border: 1px solid rgba(var(--lit-rgb), 0.22);
+    background: rgba(var(--lit-rgb), 0.03);
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .need .ph {
+    display: block;
+    color: var(--lit);
+    letter-spacing: 2px;
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.5);
+  }
+  .need h4 { margin: 0 0 4px; color: var(--white); font-weight: 500; font-size: 14px; letter-spacing: 1px; }
+  .need p { margin: 0; color: var(--muted); }
+
+  /* --- STEPS --- */
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 0;
+    border-bottom: 1px dashed rgba(var(--lit-rgb), 0.12);
+  }
+  .step:first-child { padding-top: 4px; }
+  .step:last-child { border-bottom: none; padding-bottom: 4px; }
+  .needs + .step { padding-top: 22px; }
+  .step .n {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px; height: 40px;
+    border: 1px solid var(--lit);
+    color: var(--lit);
+    font-size: 18px;
+    font-weight: 700;
+    background: rgba(var(--lit-rgb), 0.04);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(var(--lit-rgb), 0.22);
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.6);
+  }
+  .step h3 {
+    margin: 4px 0 0;
+    color: var(--white);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .step p {
+    margin: 0;
+    color: var(--text);
+    font-size: 14px;
+    max-width: 540px;
+  }
+  .step p.hint { color: var(--muted); font-size: 13px; }
+  /* the default Bluetooth PIN: easy to find, no shouting */
+  .step p.pin { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  .step p.pin .kbd { margin-left: 8px; padding: 2px 10px; font-size: 15px; letter-spacing: 3px; text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.5); }
+
+  .kbd {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1px solid var(--lit);
+    color: var(--white);
+    background: rgba(var(--lit-rgb), 0.05);
+    font-size: 12px;
+    letter-spacing: 1px;
+    line-height: 1.6;
+  }
+
+  /* --- INSTALL BUTTON --- */
+  esp-web-install-button { display: inline-block; margin-top: 12px; }
+  esp-web-install-button button[slot=activate] {
+    background: var(--ink);
+    color: var(--lit);
+    border: 1px solid var(--lit);
+    padding: 13px 28px;
+    font-family: inherit;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(var(--lit-rgb), 0.28), inset 0 0 12px rgba(var(--lit-rgb), 0.08);
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.7);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  esp-web-install-button button[slot=activate]:hover,
+  esp-web-install-button button[slot=activate]:focus-visible {
+    background: var(--lit);
+    color: var(--ink);
+    text-shadow: none;
+    outline: none;
+    box-shadow: 0 0 24px rgba(var(--lit-rgb), 0.55);
+  }
+  /* until the installer has loaded, show the button only */
+  esp-web-install-button:not(:defined) > [slot=unsupported],
+  esp-web-install-button:not(:defined) > [slot=not-allowed] { display: none; }
+  .unsupported, .not-allowed {
+    color: var(--hot);
+    padding: 10px 14px;
+    border: 1px dashed var(--hot);
+    display: inline-block;
+    font-size: 13px;
+    max-width: 520px;
+  }
+  /* the installer's own dialog, in the same dark */
+  ewt-install-dialog {
+    --roboto-font: 'IBM Plex Mono', 'JetBrains Mono', 'Courier New', ui-monospace, monospace;
+    --text-color: rgba(212, 229, 219, 0.78);
+    --danger-color: #ff3da8;
+    --md-sys-color-primary: #a3ffc4;
+    --md-sys-color-on-primary: #04100a;
+    --md-sys-color-surface: #0a0f0c;
+    --md-sys-color-surface-container: #0a0f0c;
+    --md-sys-color-surface-container-high: #0a0f0c;
+    --md-sys-color-surface-container-highest: #16211b;
+    --md-sys-color-secondary-container: #1b2a21;
+    --md-sys-color-on-surface: #e8f3ec;
+    --md-sys-color-on-surface-variant: #a6b9ad;
+    --md-sys-color-outline: #4d6155;
+    --md-sys-color-outline-variant: #26342c;
+    --md-sys-color-scrim: #000000;
+  }
+
+  /* --- WHAT IT WILL BE: the firmware picker --- */
+  .pick {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 760px;
+    margin: 18px auto 6px;
+    text-align: left;
+  }
+  .pick .opt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid rgba(var(--lit-rgb), 0.22);
+    background: rgba(var(--lit-rgb), 0.03);
+    padding: 12px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .pick .opt:hover { border-color: rgba(var(--lit-rgb), 0.55); }
+  .pick .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .pick .opt .ph { color: var(--muted); letter-spacing: 2px; font-size: 10.5px; text-transform: uppercase; }
+  .pick .opt b { color: var(--white); font-size: 14px; letter-spacing: 1px; font-weight: 500; }
+  .pick .opt .what { color: var(--muted); }
+  .pick .opt .ver { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: 1px; }
+  .pick .opt.on {
+    border-color: var(--lit);
+    background: rgba(var(--lit-rgb), 0.07);
+    box-shadow: 0 0 14px rgba(var(--lit-rgb), 0.22);
+  }
+  .pick .opt.on .ph { color: var(--lit); text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.5); }
+  .pick .opt:has(input:focus-visible) { outline: 1px solid var(--white); outline-offset: 2px; }
+  .pick-note { margin: 8px auto 0; color: var(--muted); font-size: 13px; max-width: 600px; }
+  .fleet-how {
+    max-width: 640px;
+    margin: 12px auto 4px;
+    text-align: left;
+    border: 1px dashed rgba(var(--lit-rgb), 0.25);
+    padding: 8px 14px;
+    font-size: 13.5px;
+  }
+  .fleet-how summary { cursor: pointer; color: var(--lit); letter-spacing: 2px; font-size: 11.5px; text-transform: uppercase; }
+  .fleet-how ol { margin: 8px 0 2px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .fleet-how li::marker { color: var(--lit); }
+  @media (max-width: 700px) { .pick { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 380px) { .pick { grid-template-columns: 1fr; } }
+
+  /* --- A REMOTE NODE'S MESH --- */
+  .mesh {
+    width: 100%;
+    max-width: 560px;
+    margin: 6px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+  }
+  .mesh .field { display: flex; flex-direction: column; gap: 5px; }
+  .mesh .field > span { color: var(--lit); letter-spacing: 2px; font-size: 11px; text-transform: uppercase; }
+  .mesh input[type=text], .mesh select {
+    width: 100%;
+    background: var(--ink);
+    color: var(--white);
+    border: 1px solid rgba(var(--lit-rgb), 0.35);
+    border-radius: 0;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .mesh input[type=text]:focus, .mesh select:focus { outline: none; border-color: var(--lit); box-shadow: 0 0 10px rgba(var(--lit-rgb), 0.25); }
+  .mesh .row { display: flex; gap: 8px; }
+  .mesh .row input { flex: 1; min-width: 0; }
+  .mesh .small {
+    background: transparent;
+    color: var(--lit);
+    border: 1px solid rgba(var(--lit-rgb), 0.5);
+    padding: 0 12px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .mesh .small:hover:not(:disabled), .mesh .small:focus-visible { background: var(--lit); color: var(--ink); outline: none; }
+  .mesh .small:disabled { opacity: 0.4; cursor: default; }
+  .mesh .note { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .mesh .checks { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+  .mesh .checks label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+  .mesh .checks input { accent-color: var(--lit); }
+  .go {
+    align-self: center;
+    margin-top: 6px;
+    background: var(--ink);
+    color: var(--lit);
+    border: 1px solid var(--lit);
+    padding: 13px 28px;
+    font-family: inherit;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(var(--lit-rgb), 0.28), inset 0 0 12px rgba(var(--lit-rgb), 0.08);
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.7);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .go:hover:not(:disabled), .go:focus-visible {
+    background: var(--lit);
+    color: var(--ink);
+    text-shadow: none;
+    outline: none;
+    box-shadow: 0 0 24px rgba(var(--lit-rgb), 0.55);
+  }
+  .go:disabled { opacity: 0.5; cursor: default; }
+  .meshstat { display: none; padding: 10px 14px; font-size: 13.5px; border: 1px dashed; }
+  .meshstat.show { display: block; }
+  .meshstat.busy { color: var(--text); border-color: rgba(var(--lit-rgb), 0.35); }
+  .meshstat.ok { color: var(--lit); border-color: var(--lit); }
+  .meshstat.warn, .meshstat.err { color: var(--hot); border-color: var(--hot); }
+  .meshlog summary { cursor: pointer; color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .meshlog pre {
+    max-height: 220px;
+    overflow: auto;
+    margin: 8px 0 0;
+    padding: 10px;
+    background: var(--ink);
+    border: 1px solid rgba(var(--lit-rgb), 0.18);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* --- THANKS --- */
+  .thanks-list {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 560px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .thanks-list li { padding-left: 18px; position: relative; }
+  .thanks-list li::before { content: "//"; position: absolute; left: 0; color: var(--lit); opacity: 0.7; font-size: 12px; top: 1px; }
+  .shouts { margin: 16px auto 0; max-width: 560px; color: var(--text); font-size: 14px; }
+
+  /* --- TROUBLE --- */
+  .trouble .n {
+    border-color: var(--hot);
+    color: var(--hot);
+    background: rgba(var(--hot-rgb), 0.05);
+    box-shadow: 0 0 12px rgba(var(--hot-rgb), 0.2);
+    text-shadow: 0 0 6px rgba(var(--hot-rgb), 0.6);
+  }
+
+  /* --- RECON TEASER --- */
+  .tag {
+    display: inline-block;
+    color: var(--lit);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 2px;
+    padding: 2px 12px;
+    border: 1px solid var(--lit);
+    background: rgba(var(--lit-rgb), 0.04);
+    box-shadow: 0 0 10px rgba(var(--lit-rgb), 0.18);
+    text-shadow: 0 0 6px rgba(var(--lit-rgb), 0.6);
+    margin-bottom: 10px;
+  }
+  .recon h3 {
+    margin: 6px 0 6px;
+    color: var(--white);
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .recon p { margin: 0 auto; max-width: 560px; color: var(--text); font-size: 14px; }
+  .recon-shot {
+    display: block;
+    width: 100%;
+    max-width: 600px;
+    height: auto;
+    margin: -10px auto 2px;
+    filter: brightness(0.9) contrast(1.06);
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 46% 53%, #000 55%, transparent 100%);
+            mask-image: radial-gradient(ellipse 50% 50% at 46% 53%, #000 55%, transparent 100%);
+  }
+  .nw { white-space: nowrap; }
+
+  .fineprint { margin: 28px auto 0; max-width: 560px; font-size: 11px; color: var(--text); opacity: 0.6; }
+
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px dashed rgba(var(--lit-rgb), 0.12);
+  }
+
+  /* desktop: the board's contours run down both sides */
+  @media (min-width: 1180px) {
+    body::before, body::after {
+      content: "";
+      position: absolute; top: 0; bottom: 0;
+      width: 94px;
+      background: rgba(var(--lit-rgb), 0.10);
+      -webkit-mask: url(art/topo-rail.png) 0 0 / 100% auto repeat-y;
+              mask: url(art/topo-rail.png) 0 0 / 100% auto repeat-y;
+      pointer-events: none;
+    }
+    body::before { left: 0; }
+    body::after { right: 0; transform: scaleX(-1); }
+  }
+
+  @media (max-width: 620px) {
+    .needs { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .subtitle { letter-spacing: 3px; font-size: 11px; }
+    .subtitle .sep { margin: 0 6px; }
+    .subtitle .sep.last { display: none; }
+    .subtitle .ver { display: block; margin-top: 2px; }
+    .panel > .body { padding: 20px 16px; }
+    .getapp > .body { padding: 16px; }
+    .panel > header { padding: 10px 14px; letter-spacing: 3px; }
+    .dl { padding: 12px 20px; letter-spacing: 2px; }
+    esp-web-install-button button[slot=activate], .go { padding: 12px 20px; letter-spacing: 2px; }
+    footer { letter-spacing: 1px; }
+  }
+  @media (max-width: 360px) {
+    .dl { letter-spacing: 1px; }
+  }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <h1 class="vh">Mesh Detect web flasher</h1>
+  <div class="art" aria-hidden="true">
+    <div class="rings"></div>
+    <div class="moon"></div>
+    <div class="scene"><div class="land"></div><div class="glow"><div class="dots"></div></div></div>
+    <div class="title"></div>
+  </div>
+  <div class="subtitle"><span class="nw">MESH DETECT FIRMWARE</span><wbr><span class="sep">//</span><wbr><span class="nw">WEB FLASHER</span><span class="sep last">//</span><span class="ver">BUILD DEC 9 2026</span></div>
+</header>
+
+<main>
+
+<section class="panel getapp">
+  <header><span>Get the app</span><span class="right">OUI SPY Recon</span></header>
+  <div class="body">
+    <p class="lead">The <b>OUI SPY Recon</b> app is your Mesh Detect's screen. Get it first.</p>
+    <a class="dl" id="dl-apk" href="https://github.com/colonelpanichacks/oui-spy-recon-app/releases/latest">Download for Android (APK)</a>
+    <p class="dl-meta" id="dl-apk-meta">latest release</p>
+    <div class="dl-alt">
+      <a class="dl2" id="dl-mac" href="https://github.com/colonelpanichacks/oui-spy-recon-app/releases/latest">macOS <span class="meta" id="dl-mac-meta">zip</span></a>
+    </div>
+    <p class="dl-note">Android 9 or newer. The app updates itself from GitHub after that. The drone mapper builds below need no app: they feed <b>mesh-mapper.py</b>.</p>
+  </div>
+</section>
+
+<div class="frieze" aria-hidden="true">
+  <i class="marmot"></i><i class="spider"></i><i class="squirrel"></i><i class="raccoon"></i><i class="jar"></i><i class="crow"></i><i class="bear"></i><i class="hawk"></i><i class="mavic"></i>
+</div>
+
+<section class="panel">
+  <header><span>Flash your Mesh Detect</span><span class="right">3 steps</span></header>
+  <div class="body">
+
+    <p class="lead">Pick what this Mesh Detect will be, then install it over USB. You need:</p>
+
+    <div class="needs">
+      <div class="need">
+        <span class="ph">01 &middot; Board</span>
+        <h4>A Mesh Detect</h4>
+        <p>The XIAO ESP32-S3 with its Heltec V3 on Meshtastic.</p>
+      </div>
+      <div class="need">
+        <span class="ph">02 &middot; Cable</span>
+        <h4>A USB-C data cable</h4>
+        <p>Into the XIAO. Charge-only cables show no port.</p>
+      </div>
+      <div class="need">
+        <span class="ph">03 &middot; Browser</span>
+        <h4>Chrome or Edge</h4>
+        <p>On Windows, macOS or Linux. Phones can't install.</p>
+      </div>
+    </div>
+
+    <div class="pick" role="radiogroup" aria-label="What this Mesh Detect will be">
+      <label class="opt on">
+        <input type="radio" name="fw" value="meshdetect" checked>
+        <span class="ph">App + fleet mesh</span>
+        <b>Mesh Detect</b>
+        <span class="what">Every OUI SPY mode and Remote ID, over the fleet's mesh and Meshtastic.</span>
+        <span class="ver">build Dec 9 2026</span>
+      </label>
+      <label class="opt">
+        <input type="radio" name="fw" value="standard">
+        <span class="ph">Drone mapper</span>
+        <b>Standard</b>
+        <span class="what">One board: drone alerts as Meshtastic chat, JSON over USB to the mapper.</span>
+        <span class="ver">drone-mesh-mapper</span>
+      </label>
+      <label class="opt">
+        <input type="radio" name="fw" value="remote">
+        <span class="ph">Drone mapper</span>
+        <b>Node Remote</b>
+        <span class="what">A field scanner: drone JSON over Meshtastic, tagged with its node.</span>
+        <span class="ver">drone-mesh-mapper</span>
+      </label>
+      <label class="opt">
+        <input type="radio" name="fw" value="home">
+        <span class="ph">Drone mapper</span>
+        <b>Node Home</b>
+        <span class="what">The base on the mapper's computer: takes the remotes' drones off Meshtastic.</span>
+        <span class="ver">drone-mesh-mapper</span>
+      </label>
+    </div>
+    <p class="pick-note">Mesh Detect is the OUI SPY firmware for this board. The drone mapper builds come from <a href="https://github.com/colonelpanichacks/drone-mesh-mapper">drone-mesh-mapper</a> and are installed from its own flasher files.</p>
+    <details class="fleet-how" open data-for="meshdetect">
+      <summary>Three ways to link it</summary>
+      <ol>
+        <li><b>USB to the app.</b> Plug it into a computer running the OUI SPY Recon app, or an Android phone on USB-C.</li>
+        <li><b>USB to a Recon.</b> Type <b>usblink on</b> in the Recon's console, then plug the Mesh Detect into the Recon's USB-C. The Recon shows its detections as its own mesh's. The Mesh Detect needs its own power: the Recon's port only charges.</li>
+        <li><b>Bluetooth to the app.</b> Pair it in the app (PIN <b>123456</b>).</li>
+      </ol>
+    </details>
+
+    <div class="step">
+      <div class="n">1</div>
+      <h3>Plug it in</h3>
+      <p>Plug the Mesh Detect's XIAO into your computer with a USB-C <b>data</b> cable.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">2</div>
+      <h3>Connect</h3>
+      <p>Click Connect and pick the XIAO's port in the list. It usually reads <b>USB JTAG/serial debug unit</b>.</p>
+      <esp-web-install-button manifest="./manifest.json">
+        <button slot="activate">&gt;&gt; CONNECT &lt;&lt;</button>
+        <span slot="unsupported" class="unsupported">This browser can't install firmware. Open this page in Chrome or Edge on a computer.</span>
+        <span slot="not-allowed" class="not-allowed">The installer only runs on a secure (HTTPS) page.</span>
+      </esp-web-install-button>
+      <p class="hint">No port in the list? Unplug it, hold <span class="kbd">BOOT</span> while you plug it back in, let go, and click Connect again.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">3</div>
+      <h3>Install</h3>
+      <p>Choose <b>Install <span data-fw-install>Mesh Detect</span></b>. On a first install tick <b>Erase device</b>, then click <b>Install</b>. Leave it plugged in until it says <b>Installation complete</b>, about a minute.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="panel">
+  <header><span>Set up the Heltec</span><span class="right">every build</span></header>
+  <div class="body">
+    <p class="lead">The Heltec V3 carries everything over LoRa. In the Meshtastic app, set its <b>Serial</b> module:</p>
+    <div class="step">
+      <div class="n">&gt;</div>
+      <h3>Serial module</h3>
+      <p><b>Enabled</b> on &middot; <b>Mode</b> <span class="kbd">TEXTMSG</span> &middot; <b>Baud</b> <span class="kbd">115200</span> &middot; <b>RX</b> <span class="kbd">19</span> &middot; <b>TX</b> <span class="kbd">20</span></p>
+      <p class="hint">The board wires XIAO D4 (GPIO5) to Heltec pin 19 and XIAO D5 (GPIO6) to Heltec pin 20. Every node that should hear it needs the same channel and region.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="after-meshdetect">
+  <header><span>After install</span><span class="right">Mesh Detect</span></header>
+  <div class="body">
+
+    <div class="step">
+      <div class="n">4</div>
+      <h3>Link it</h3>
+      <p>Open the <b>OUI SPY Recon</b> app and pair it over Bluetooth: <b>Settings &gt; Connections &gt; Board over Bluetooth</b>. Or keep it on USB. It shows as <b>mesh detect</b>.</p>
+      <p class="pin">Bluetooth PIN <span class="kbd">123456</span></p>
+    </div>
+
+    <div class="step">
+      <div class="n">5</div>
+      <h3>Join your fleet</h3>
+      <p>In the app, <b>Fleet &gt; Board &gt; Mesh</b>: the same channel and fleet key as the rest of your fleet. It relays every node's detections and adds its own, Bluetooth Remote ID always on.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">6</div>
+      <h3>Switch on LoRa</h3>
+      <p>Sending over Meshtastic starts off. First put the Heltec's primary channel on a <b>private</b> channel of your own, never a public one. Then type <b>mdetect lora on</b> in the app's <b>Console</b>. Detections from a far Recon, OUI SPY or Mesh Detect come back the same way.</p>
+      <p class="hint"><b>mdetect</b> shows the link. <b>mdetect wifi on</b> adds Wi-Fi Remote ID, at some cost to the mesh.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">7</div>
+      <h3>Updates come over the air</h3>
+      <p>Later firmware updates come from the app, over the air. USB is only for this first install.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="panel" id="after-mapper" hidden>
+  <header><span>After install</span><span class="right">drone mapper</span></header>
+  <div class="body">
+    <div class="step">
+      <div class="n">4</div>
+      <h3>Run the mapper</h3>
+      <p>Plug the Standard or Node Home board into the computer running <b>mesh-mapper.py</b> from <a href="https://github.com/colonelpanichacks/drone-mesh-mapper">drone-mesh-mapper</a>. Remotes go in the field on their own power.</p>
+      <p class="hint">Want field detections on the map? Node Remote on every scanner and Node Home at the mapper. Standard's chat alerts are for phones and don't plot.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <header><span>Troubleshooting</span><span class="right">common snags</span></header>
+  <div class="body trouble">
+
+    <div class="step">
+      <div class="n">?</div>
+      <h3>No port in the list</h3>
+      <p>Try another cable: charge-only cables show no port. Then unplug it, hold <span class="kbd">BOOT</span> while you plug it back in, let go, and click Connect again.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">?</div>
+      <h3>On Linux</h3>
+      <p>If Connect lists no port or the port won't open, add your user to the <b>dialout</b> group (<b>uucp</b> on Arch), then log out and back in.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">?</div>
+      <h3>The install stopped partway</h3>
+      <p>Hold <span class="kbd">BOOT</span> while you plug it back in, then install again with <b>Erase device</b> ticked.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">?</div>
+      <h3>Nothing over LoRa</h3>
+      <p>Check the Heltec's serial settings above and that both ends share a channel and region. <b>mdetect</b> in the Console shows <b>"uart":1</b> once the Heltec talks. On a Mesh Detect build, LoRa sending also needs <b>mdetect lora on</b>.</p>
+    </div>
+
+    <div class="step">
+      <div class="n">?</div>
+      <h3>The Recon doesn't link over USB</h3>
+      <p>Unplug the Recon from any computer first: it only takes the port when nothing else is on it. Power the Mesh Detect from its own battery or a powered USB-C OTG adapter. <b>usblink</b> on the Recon shows the link. <b>usblink off</b> gives the Recon its USB console back.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="panel recon">
+  <header><span>OUI SPY Recon</span><span class="right">the home</span></header>
+  <div class="body">
+    <img class="recon-shot" src="art/recon.jpg" alt="The OUI SPY Recon in its clear case" width="1200" height="826" loading="lazy">
+    <h3>OUI SPY Recon</h3>
+    <p>Plug a Mesh Detect into a Recon and everything it hears, on the mesh and over LoRa, shows on the Recon's screen. Recon and OUI SPY firmware: <a href="https://colonelpanichacks.github.io/oui-spy-recon-app/flasher/">the OUI SPY flasher</a>.</p>
+  </div>
+</section>
+
+<p class="fineprint">For research purposes only. Use at your own risk: you assume all responsibility for how you use it, and the authors accept no liability. Provided as is, with no warranty. Follow your local laws, and don't do anything illegal or stupid.</p>
+
+<footer>
+  Board &middot; <a href="https://github.com/colonelpanichacks/mesh-detect">github.com/colonelpanichacks/<wbr><span class="nw">mesh-detect</span></a>
+</footer>
+
+</main>
+
+<script>
+  // Point the download buttons straight at the latest release's files. Without an answer
+  // (no release yet, rate limited, offline) they stay on the releases page.
+  (function () {
+    var repo = 'colonelpanichacks/oui-spy-recon-app';
+    var files = 'https://github.com/' + repo + '/releases/download/';
+    var wanted = [
+      { id: 'dl-apk', end: '.apk' },
+      { id: 'dl-mac', end: '-macos.zip' }
+    ];
+    function size(bytes) {
+      return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+    function version(name, end, tag) {
+      var m = name.slice(0, -end.length).match(/(\d+\.\d+\.\d+)$/);
+      return m ? m[1] : String(tag || '').replace(/^\D+/, '');
+    }
+    if (!window.fetch) return;
+    fetch('https://api.github.com/repos/' + repo + '/releases/latest')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (rel) {
+        var assets = (rel && Array.isArray(rel.assets)) ? rel.assets : [];
+        wanted.forEach(function (w) {
+          var a = assets.filter(function (x) {
+            return x && typeof x.name === 'string' && x.name.slice(-w.end.length) === w.end &&
+                   typeof x.browser_download_url === 'string' && x.browser_download_url.indexOf(files) === 0;
+          })[0];
+          var link = document.getElementById(w.id);
+          if (!a || !link) return;
+          link.href = a.browser_download_url;
+          var meta = document.getElementById(w.id + '-meta'), v = version(a.name, w.end, rel.tag_name);
+          if (meta && typeof a.size === 'number') meta.textContent = (v ? 'v' + v + ' \u00b7 ' : '') + size(a.size);
+        });
+      })
+      .catch(function () {});
+  })();
+</script>
+
+<script>
+  // What this Mesh Detect will be: the Mesh Detect firmware (this folder) or one of the
+  // drone mapper builds (drone-mesh-mapper's flasher, same site). #standard, #remote and
+  // #home open on those.
+  (function () {
+    var dmm = 'https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/';
+    var builds = {
+      meshdetect: { manifest: './manifest.json',               install: 'Mesh Detect' },
+      standard:   { manifest: dmm + 'manifest-main.json',        install: 'Drone Mesh Mapper — Standard Dualcore' },
+      remote:     { manifest: dmm + 'manifest-node-remote.json', install: 'Drone Mesh Mapper — Node Remote' },
+      home:       { manifest: dmm + 'manifest-node-home.json',   install: 'Drone Mesh Mapper — Node Home' }
+    };
+    var btn = document.querySelector('esp-web-install-button');
+    var opts = Array.prototype.slice.call(document.querySelectorAll('.pick input[name=fw]'));
+    function pick(v) {
+      if (!builds[v]) v = 'meshdetect';
+      var b = builds[v], md = v === 'meshdetect';
+      opts.forEach(function (o) {
+        o.checked = o.value === v;
+        o.parentNode.classList.toggle('on', o.checked);
+      });
+      btn.setAttribute('manifest', b.manifest);
+      document.getElementById('after-meshdetect').hidden = !md;
+      document.getElementById('after-mapper').hidden = md;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-for=meshdetect]'), function (e) { e.hidden = !md; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fw-install]'), function (e) { e.textContent = b.install; });
+      document.body.setAttribute('data-fw', v);
+    }
+    opts.forEach(function (o) {
+      o.addEventListener('change', function () {
+        pick(o.value);
+        if (window.history && history.replaceState) history.replaceState(null, '', o.value === 'meshdetect' ? location.pathname : '#' + o.value);
+      });
+    });
+    pick(location.hash.slice(1));
+  })();
+</script>
+
+<!-- ESP Web Tools 10.4.0: every file it can load is pinned by its hash (README.md says how to update) -->
+<script type="importmap">
+{
+  "integrity": {
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32-DNPRK0Ay.js": "sha384-1mT/sUZ9QQrZft8TM1YK7RfyIUggyewqL0w7GrOvQ0aHk1JPIsMsmZeUKcWGWX3G",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32c2-CQ3ns5Nm.js": "sha384-AcOQBXWICST0TTlwGYbYA8cElKuXwrwW0L10NSF0YBe1PkndGs5RhsuDzTR/OZhi",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32c3-2tchr35W.js": "sha384-JF+4Kgy21HYqVI0DI+S5SAUyxRrWHKN/yvQ2TzxFzvi3V4IzoyW0WXPscyrzIjwE",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32c5-CeCSizBL.js": "sha384-LWYGviHcz1q8xMq+rBhgcOPSu9V6bB8VO5BMCIeTNIsIUtdzs2FCsTip6Tk37b1f",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32c6-DolpfL0e.js": "sha384-IGupIjC1Vbm+EvBSu+rNvcYGQxssjhOw2APdj4cIGAdevBe86rTUYaO21v8RNywO",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32c61-C8HktcOt.js": "sha384-ufZuP5/DSChHLVHLQ7MYes8HllWFxgbwL5y4C5gi9OXhaYHvdF6KEMOpv+iY/JeE",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32h2-L0n5WuSo.js": "sha384-RU6vJZEaAJLviiv0938vlTobFJZHLEXoIG++VEHufT8z4evp3AeasaMzTemz2DMr",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32p4-MR0ikcda.js": "sha384-xBu/wvVzwGAyBFMKgxeER3FJpFRbEy9ibHOmTdVa/k2B4khQPRq3pfmGZQYRCGpX",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32s2-w9SUkb7o.js": "sha384-NNkQOYG+wsZHOXo+Yam3d6ks8/Bai0cN9MKjMU6U1PaxHjdOJC5ZqhDZcnQ2nL/N",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/esp32s3-DQt_R3ZE.js": "sha384-IcqNvrgnrdlIMX/N8Fb2+T/TGyZHbVAqp8iyoP9cH/E+VSlV6h3Uug3ykbyr1We6",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/index-Dt9w-IG1.js": "sha384-qDnmUz4Vrcy5l9ZV4nrPjsyYSeFTtX4OJNYJEEeZixp894cbdDwh+jeO/d//X/6I",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-dialog-im156JnI.js": "sha384-wMJi9BXikLp2SPdWr7OYNwSRpoiEgrPRT3APdi1KY6iYiMRoYO8vD5vBrBScG5j+",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32-BLbsWvxO.js": "sha384-NwVOvN4wk0BwWgOx1vGDv+MQEVpiXoaexYjJg/MDYH4rXwzOFpTiPC4Ga+GHl1Z+",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32c2-wLQhZItC.js": "sha384-kWdvhLR37pGIIpanPvPbGanK2DxuRVrb0Dx4tOYWcL2SpD3OGuC04mKxDgKLF9nT",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32c3-DmSvHQKL.js": "sha384-CXQHSBDY3+uIPzPcDoj56lAdidofn2R9+kcq6RkXjgVSM/6ZizTnZY4/AJ0tUODp",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32c5-D1WK4DyB.js": "sha384-3RLmDq3JDolM+Vvwua7Kb5r99y3mw9ptmdAuGKoiXuiQWuSLfAqTtSDO0zryPZm2",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32c6-ZuxjUVr4.js": "sha384-195M9duTV1A72oX1BdPqPyF0KufvSvbkTOXlVLYg0eZSdx6DCcGwL38RSMxvsU3j",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32c61-DeKkw9vN.js": "sha384-ocwIY7vRGNYbB3pDHtXRXo9e1wPmTmJKEkN+xGCwIDSxrAcMxnqTeyzcfqYmC99I",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32h2-CZ4EIL3w.js": "sha384-Whdgv4c66UKEmSqtqwBnxgw56V2kaJd4NQ8gpghwzEuXDotvVxaDzcKQNyacCgNZ",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32p4-CpHBYEwI.js": "sha384-Ugb2U81Kg2CAS1mQ6avdnzyJ0c7ux8Qmyivx2E7RXmu1bFVZxk8JUENABFAX/YYU",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32p4rc1-DyGqUAeZ.js": "sha384-obLWbHzQko//5KcdaalAr28oxQcTdbFPIxFr56WrxPPhkCJiDF6mlwnYCtiYHNtz",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32s2-CrsP1231.js": "sha384-QKrtaJgMb+aG+s5+Kp6hO/mnIOYkYniXOuViJGg5flhCGHb4EEaeASBikr5hnhLp",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_32s3-CiJyd6Fk.js": "sha384-RW8irjkoLiZ6a4u+YbIjMSDqrFlM01oByNK52WD4te9CvRiEh9+631+aOtT9w8uh",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/stub_flasher_8266-CQFcqJ_a.js": "sha384-xPe4ucyto336SN2lbHdv4M0V1RV8+oLpWoYiht75/O/r6N8sOYvIPbGne54oKxla",
+    "https://unpkg.com/esp-web-tools@10.4.0/dist/web/styles-sT2V1cOw.js": "sha384-77x+BOw+Zw9kRRNMOF4W5I/luoc5EGHclPXlMwdlEpdWjh2qItAMrOMlzLJzVO9y"
+  }
+}
+</script>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js" integrity="sha384-9XfyvAabgkISlB/Xb3OpshGKpZx0TOt5Mmu78SeiNU3so/p4o2s9m66vy6Utdnom" crossorigin="anonymous"></script>
+</body>
+</html>
