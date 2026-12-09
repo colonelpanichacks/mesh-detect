@@ -29,11 +29,11 @@
 
 Plug the board in, open the page in Chrome, Edge, or Opera, hit Connect. No PlatformIO needed.
 
-[colonelpanichacks.github.io/mesh-detect/flasher/](https://colonelpanichacks.github.io/mesh-detect/flasher/)
+[colonelpanichacks.github.io/mesh-detect-recon/flasher/](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/)
 
 Four builds in one page:
 
-- **Mesh Detect** - the OUI SPY firmware for this board. See [Mesh Detect firmware](#mesh-detect-firmware) below.
+- **Mesh Detect Recon** - the OUI SPY firmware for this board, from [mesh-detect-recon](https://github.com/colonelpanichacks/mesh-detect-recon). See [Mesh Detect firmware](#mesh-detect-firmware) below.
 - **Standard Dualcore** - single detector board, BLE + WiFi Remote-ID. Sends readable chat alerts over the mesh (`Drone: <mac> RSSI:<n> <map link>`, `Pilot: <map link>`) and JSON over USB. The mapper does not plot the mesh chat alerts.
 - **Node Mode / Remote** - field detector. Sends JSON over the mesh, tagged with a per-board node_id
 - **Node Mode / Home** - base bridge, dedups multi-node hits by drone MAC, forwards to `mesh-mapper.py`
@@ -46,7 +46,7 @@ The three drone mapper builds also install from [drone-mesh-mapper's own flasher
 
 ## Mesh Detect firmware
 
-The OUI SPY firmware, built for this board. It does what an OUI SPY does, and sends it over the mesh.
+Mesh Detect Recon ([mesh-detect-recon](https://github.com/colonelpanichacks/mesh-detect-recon)) is the OUI SPY firmware, built for this board. It does what an OUI SPY does, and sends it over the mesh.
 
 - **Every OUI SPY mode**, switched from the [OUI SPY Recon app](https://github.com/colonelpanichacks/oui-spy-recon-app).
 - **Drone Remote ID.** Bluetooth Remote ID is always on. Wi-Fi Remote ID is off by default (`mdetect wifi on`), because it takes radio time from the mesh.
