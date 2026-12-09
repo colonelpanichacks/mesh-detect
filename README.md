@@ -8,33 +8,40 @@
 \____|__  /\___  >____  >___|  / /_______  /\___  >__|  \___  >\___  >__|
         \/     \/     \/     \/          \/     \/          \/     \/      </pre>
 
-<img src="mesh.png" alt="Mesh-Detect" width="50%" />
+<img src="board.jpg" alt="The Mesh Detect board: a Heltec V3 and a XIAO ESP32 on one PCB" width="420" />
 
-### ESP32-S3 + Meshtastic LoRa detection platform
+### Drone and surveillance detection, carried over Meshtastic LoRa
+
+A XIAO ESP32 listens. A Heltec V3 carries what it hears across the mesh.
+
+**[Web Flasher](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/)** &nbsp;&middot;&nbsp; **[Mesh Detect Recon](https://github.com/colonelpanichacks/mesh-detect-recon)** &nbsp;&middot;&nbsp; **[OUI SPY Recon app](https://github.com/colonelpanichacks/oui-spy-recon-app)** &nbsp;&middot;&nbsp; **[Get a board](https://colonelpanic.tech)**
 
 </div>
 
 ---
 
-## Get the Hardware
+## At a glance
 
-| Where | What |
+| Part | Details |
 |---|---|
-| [colonelpanic.tech](https://colonelpanic.tech) | Full kits, PCBs, pre-flashed boards |
-| [Hackster.io build guide](https://www.hackster.io/colonelpanic/mesh-detect-549cbe) | DIY assembly |
+| **Listener** | Seeed XIAO ESP32 (S3 or C3): BLE and Wi-Fi |
+| **Radio** | Heltec V3 running Meshtastic: LoRa, with its own screen |
+| **Link** | The PCB joins them by UART, no wires to add |
+| **Detects** | Drone Remote ID, surveillance gear by vendor, new devices nearby |
+| **Flash** | In the browser, no toolchain |
 
 ---
 
 ## Flash it
 
-Plug the board in, open a flasher in Chrome or Edge, and click Connect. No PlatformIO needed.
+Plug the XIAO in, open a flasher in Chrome or Edge, and click Connect.
 
-| Flasher | What it installs |
+| Flasher | Installs |
 |---|---|
-| [Mesh Detect Recon](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/) | **Mesh Detect Recon**, the OUI SPY firmware for this board. The same page also offers the three drone mapper builds. |
-| [Drone Mesh Mapper](https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/) | **Standard Dualcore**, **Node Mode / Remote** and **Node Mode / Home**, for `mesh-mapper.py`. |
+| [Mesh Detect Recon](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/) | **Mesh Detect Recon**, the OUI SPY firmware for this board, and the three drone mapper builds |
+| [Drone Mesh Mapper](https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/) | **Standard**, **Node Remote** and **Node Home**, for `mesh-mapper.py` |
 
-**Want field detections on the map over LoRa?** Flash Node Mode Remote on every scanner and Node Mode Home on the board plugged into the mapper. Standard sends readable chat alerts over the mesh (`Drone: <mac> RSSI:<n> <map link>`) and JSON over USB, so it is for phone alerts, or for a single board plugged straight into the mapper.
+> Mapping drones from the field? Flash **Node Remote** on every scanner and **Node Home** on the board plugged into the mapper.
 
 ---
 
@@ -42,31 +49,29 @@ Plug the board in, open a flasher in Chrome or Edge, and click Connect. No Platf
 
 ### OUI SPY
 
-| Firmware | Notes | Flash |
+| Firmware | What it does | Flash |
 |---|---|---|
-| [Mesh Detect Recon](https://github.com/colonelpanichacks/mesh-detect-recon) | The OUI SPY firmware for this board: every OUI SPY mode and drone Remote ID, on the fleet's ESP-NOW mesh and over the Heltec on Meshtastic. Linked by USB or Bluetooth to the [OUI SPY Recon app](https://github.com/colonelpanichacks/oui-spy-recon-app), or by USB to a Recon. Updates over the air. | [Web Flasher](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/) |
+| [Mesh Detect Recon](https://github.com/colonelpanichacks/mesh-detect-recon) | For the XIAO ESP32-S3. Every OUI SPY mode and drone Remote ID, on the fleet's ESP-NOW mesh and out over Meshtastic. Links to the [OUI SPY Recon app](https://github.com/colonelpanichacks/oui-spy-recon-app) by USB or Bluetooth, or to a Recon by USB. Updates over the air. | [Web](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/) |
 
-### Drone Remote-ID to Mesh
+### Drone Remote ID
 
-| Firmware | Notes | Flash |
+| Firmware | What it does | Flash |
 |---|---|---|
-| [Drone Mesh Mapper](https://github.com/colonelpanichacks/drone-mesh-mapper) | Dual-core ESP32-S3 / ESP32-C5. BLE + WiFi Remote ID, mesh relay, dedup for multi-node deployments. Bundled with a Flask + Leaflet web app. | [Web Flasher](https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/) or PlatformIO |
-| [BLE RemoteID to Mesh](https://github.com/colonelpanichacks/BLE-RemoteID-to-mesh) | BLE-only variant, drone detections over Meshtastic. | PlatformIO |
+| [Drone Mesh Mapper](https://github.com/colonelpanichacks/drone-mesh-mapper) | BLE and Wi-Fi Remote ID, mesh relay, dedup across nodes. Comes with a live map. | [Web](https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/) / PlatformIO |
+| [BLE RemoteID to Mesh](https://github.com/colonelpanichacks/BLE-RemoteID-to-mesh) | Bluetooth Remote ID only, over Meshtastic. | PlatformIO |
 
-### Surveillance Detection
+### Surveillance detection
 
-| Firmware | Notes | Flash |
+| Firmware | What it does | Flash |
 |---|---|---|
-| [BLE/WiFi OUI Detection](https://github.com/colonelpanichacks/Esp32-oui-sniffer) | Configurable BLE + WiFi surveillance detection. Web UI config portal. Mesh alerts. | PlatformIO |
-| [Deepwoods Device Detection](https://github.com/colonelpanichacks/deepwoods_device_detection) | Baselines local WiFi + BT, alerts on new devices. | Arduino IDE |
+| [BLE/WiFi OUI Detection](https://github.com/colonelpanichacks/Esp32-oui-sniffer) | Watches for surveillance gear by vendor. Web config portal, mesh alerts. | PlatformIO |
+| [Deepwoods Device Detection](https://github.com/colonelpanichacks/deepwoods_device_detection) | Learns what is normally around, then alerts on anything new. | Arduino IDE |
 
 ---
 
-## Configure the Mesh Node
+## Set up the Heltec
 
-The Heltec V3 (or any Meshtastic receiver) has to run its Serial Module in TEXTMSG mode so it can relay Remote-ID JSON over LoRa. Both ends must share the same Meshtastic channel and region.
-
-The PCB wires XIAO pad **D4 (GPIO5) TX** to Heltec pin 19 (RX) and XIAO pad **D5 (GPIO6) RX** to Heltec pin 20 (TX). Every Mesh Detect firmware uses those pads.
+In the Meshtastic app, turn on the **Serial** module:
 
 | Setting | Value |
 |---|---|
@@ -76,24 +81,33 @@ The PCB wires XIAO pad **D4 (GPIO5) TX** to Heltec pin 19 (RX) and XIAO pad **D5
 | `serial.rxd` | 19 |
 | `serial.txd` | 20 |
 
-Put the Heltec's primary channel on a private channel of your own, with its own key. Never send detections on a public channel.
+Then put the primary channel on a **private channel of your own**, with its own key. Every node that should hear it needs the same channel and region. Never send detections on a public channel.
 
-Docs: [meshtastic.org/docs/configuration/module/serial](https://meshtastic.org/docs/configuration/module/serial/)
-
-![Meshtastic Serial Config](https://github.com/user-attachments/assets/1fee0617-447a-454c-ac78-10243ec7da5c)
+[Meshtastic serial module docs](https://meshtastic.org/docs/configuration/module/serial/)
 
 ---
 
-## 3D Printable Enclosures
+## Wiring
 
-| Model | Source | Designer |
+Already on the PCB. Every Mesh Detect firmware uses these pads:
+
+| XIAO | Heltec V3 |
+|---|---|
+| D4 (GPIO5) TX | pin 19 (RX) |
+| D5 (GPIO6) RX | pin 20 (TX) |
+
+---
+
+## Enclosures
+
+| Model | Where | By |
 |---|---|---|
-| [Mesh-Detect Case](https://makerworld.com/en/models/1795881-mesh-detect-case) | MakerWorld | Colonel Panic |
-| [Mesh-Detect Keychain](https://makerworld.com/en/models/1798841-mesh-detect-keychain) | MakerWorld | Colonel Panic |
-| [Modular Mesh-Detect Case](https://www.printables.com/model/1623378-modular-mesh-detect-case) | Printables | prestia |
+| [Mesh Detect Case](https://makerworld.com/en/models/1795881-mesh-detect-case) | MakerWorld | Colonel Panic |
+| [Mesh Detect Keychain](https://makerworld.com/en/models/1798841-mesh-detect-keychain) | MakerWorld | Colonel Panic |
+| [Modular Mesh Detect Case](https://www.printables.com/model/1623378-modular-mesh-detect-case) | Printables | prestia |
 | [SMA Mount](https://www.printables.com/model/1294183-mesh-detect-board-sma-mount) | Printables | Nitekry D Paul |
 
-Made an enclosure? PR to add it.
+Made one? Open a PR to add it.
 
 ---
 
@@ -101,20 +115,21 @@ Made an enclosure? PR to add it.
 
 | Symptom | Fix |
 |---|---|
-| Board not detected | Try another cable (charge-only cables show no port), then hold **BOOT** while plugging in. |
-| Wrong board target | Check the firmware's `platformio.ini` for the exact ESP32 module. |
-| Mesh shows chat alerts but nothing on the map | Scanner runs Standard, which sends text. Flash Node Mode Remote on the scanner and Node Mode Home on the base. |
-| No mesh traffic | Verify Meshtastic serial settings above and that both nodes share the same channel + region. |
+| No port shows up | Try another cable (charge-only cables show none), then hold **BOOT** while plugging in. |
+| Chat alerts on the mesh, nothing on the map | The scanner runs Standard. Flash Node Remote on the scanner and Node Home on the base. |
+| Nothing on the mesh | Check the serial settings above, and that both nodes share a channel and region. |
 | Mesh Detect Recon sends nothing over LoRa | Type `mdetect` in the app's Console: `"uart":1` means the Heltec is heard. Sending also needs `mdetect lora on`. |
 
 ---
 
-## Credits
+<div align="center">
 
-Remote-ID firmware based on work by [cemaxecuter / alphafox02](https://github.com/alphafox02/T-Halow). Thanks to [Luke Switzer](https://github.com/lukeswitz/) for ongoing contributions.
+Build guide on [Hackster](https://www.hackster.io/colonelpanic/mesh-detect-549cbe) &nbsp;&middot;&nbsp; Kits and boards at [colonelpanic.tech](https://colonelpanic.tech)
 
-Enclosures by Colonel Panic, [prestia](https://www.printables.com/model/1623378-modular-mesh-detect-case), and [Nitekry D Paul](https://www.printables.com/model/1294183-mesh-detect-board-sma-mount).
+Remote ID work builds on [cemaxecuter / alphafox02](https://github.com/alphafox02/T-Halow). Thanks to [Luke Switzer](https://github.com/lukeswitz/) for ongoing contributions.
 
-## License
+For research purposes only. Follow your local laws.
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE)
+
+</div>
