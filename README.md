@@ -44,6 +44,8 @@ Plug the XIAO in, open a flasher in Chrome or Edge, and click Connect.
 | [Mesh Detect Recon](https://colonelpanichacks.github.io/mesh-detect-recon/flasher/) | **Mesh Detect Recon**, the OUI SPY firmware for this board, and the three drone mapper builds |
 | [Drone Mesh Mapper](https://colonelpanichacks.github.io/drone-mesh-mapper/flasher/) | **Standard**, **Node Remote** and **Node Home**, for `mesh-mapper.py` |
 
+> **Mesh Detect Recon was updated Dec 24 2026**: steadier Bluetooth, and LoRa sending that works on a quiet mesh. Install it again from its flasher to get it.
+
 > Mapping drones from the field? Flash **Node Remote** on every scanner and **Node Home** on the board plugged into the mapper.
 
 ---
